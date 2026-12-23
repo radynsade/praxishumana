@@ -1,0 +1,24 @@
+# .NET and MonoGame build output
+[Bb]in/
+[Oo]bj/
+/artifacts/
+*.binlog
+
+# Test results and coverage
+TestResults/
+*.coverage
+*.coveragexml
+
+# Local IDE settings
+.vs/
+.idea/
+*.suo
+*.user
+*.rsuser
+*.DotSettings.user
+/.vscode/settings.json
+
+# OS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
