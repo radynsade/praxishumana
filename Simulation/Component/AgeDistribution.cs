@@ -4,7 +4,9 @@ namespace PraxisHumana.Simulation.Component;
 
 public sealed class AgeDistribution {
 	public const int MonthCount = 100 * GameCalendar.MonthsPerYear;
+
 	private readonly int[] counts = new int[MonthCount];
+
 	private int newbornIndex;
 
 	public int this[int ageInMonths] {

@@ -3,12 +3,29 @@ using PraxisHumana.Simulation.VO;
 namespace PraxisHumana.Simulation.Component;
 
 public struct Population {
-	public ReligionId ReligionId { get; }
-	public OwnershipId OwnershipId { get; }
-	public LanguageId LanguageId { get; }
-	public CultureId CultureId { get; }
-	public AgeDistribution Male { get; }
-	public AgeDistribution Female { get; }
+	public ReligionId ReligionId {
+		get;
+	}
+
+	public OwnershipId OwnershipId {
+		get;
+	}
+
+	public LanguageId LanguageId {
+		get;
+	}
+
+	public CultureId CultureId {
+		get;
+	}
+
+	public AgeDistribution Male {
+		get;
+	}
+
+	public AgeDistribution Female {
+		get;
+	}
 
 	public Population() : this(default) {
 	}

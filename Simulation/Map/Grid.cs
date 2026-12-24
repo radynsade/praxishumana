@@ -7,6 +7,7 @@ public class Grid {
 	private readonly Tile[,] tiles;
 
 	public int Width => tiles.GetLength(1);
+
 	public int Height => tiles.GetLength(0);
 
 	public Grid(int width, int height) {
@@ -18,6 +19,7 @@ public class Grid {
 	public ref Tile this[int x, int y] => ref tiles[y, x];
 
 	/// <summary>Counts edge crossings without obstacles or wrapping.</summary>
+
 	public int Distance(int x1, int y1, int x2, int y2) {
 		ValidateCoordinates(x1, y1);
 		ValidateCoordinates(x2, y2);

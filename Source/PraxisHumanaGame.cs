@@ -24,14 +24,14 @@ public class PraxisHumanaGame : Microsoft.Xna.Framework.Game {
 	}
 
 	protected override void Update(GameTime gameTime) {
-		#if !__IOS__
-			if (
-				GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed
-				|| Keyboard.GetState().IsKeyDown(Keys.Escape)
-			) {
-				Exit();
-			}
-		#endif
+#if !__IOS__
+		if (
+			GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed
+			|| Keyboard.GetState().IsKeyDown(Keys.Escape)
+		) {
+			Exit();
+		}
+#endif
 
 		base.Update(gameTime);
 	}
