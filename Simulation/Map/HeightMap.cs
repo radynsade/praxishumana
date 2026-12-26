@@ -6,13 +6,11 @@ namespace PraxisHumana.Simulation.Map;
 public sealed class HeightMap {
 	private readonly double[,] _heights;
 
-	private readonly double[,] _uplift;
-
 	public int Width => _heights.GetLength(1);
 
 	public int Height => _heights.GetLength(0);
 
-	/// <summary>Base height before adding land relief. This determines the shoreline.</summary>
+	/// <summary>Combined terrain height before sea level and discretization.</summary>
 	public double this[int x, int y] => _heights[y, x];
 
 	// Scale - distance between randomly generated cells.
@@ -43,18 +41,40 @@ public sealed class HeightMap {
 		(6, 0.08),
 	];
 
-	private HeightMap(double[,] heights, double[,] uplift) {
+	// Regional noise modulates local relief without scaling the underlying continents.
+	private const int RoughnessSeedMask = 0x5245474E; // "REGN"
+	private static readonly (double Scale, double Amplitude)[] s_roughnessLayers = [
+		(128, 1.00),
+		(64, 0.50),
+		(32, 0.25),
+	];
+
+	// The same displacement field bends terrain and regional boundaries together.
+	private static readonly (double Scale, double Amplitude)[] s_warpLayers = [
+		(64, 1.00),
+		(32, 0.45),
+		(16, 0.18),
+	];
+
+	private sealed record Warp(double[,] X, double[,] Y, double Strength);
+
+	private static readonly double s_rowSpacing = Math.Sqrt(3) / 2;
+
+	private HeightMap(double[,] heights) {
 		_heights = heights;
-		_uplift = uplift;
 	}
 
-	/// <summary>Strengths are maximum additions in normalized height units. Zero disables a layer.</summary>
+	/// <summary>Hill and ridge strengths are maximum additions in normalized height units.
+	/// Warp strength bounds displacement per axis in hex center spacings. Zero disables warping.
+	/// Regional variation blends uniform strengths (0) with full regional modulation (1).</summary>
 	public static HeightMap Generate(
 		int width,
 		int height,
 		int seed,
-		double hillStrength = 0.16,
-		double ridgeStrength = 0.34
+		double hillStrength = 0.04,
+		double ridgeStrength = 0.10,
+		double warpStrength = 24,
+		double regionalVariation = 1
 	) {
 		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
 		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
@@ -67,42 +87,47 @@ public sealed class HeightMap {
 			throw new ArgumentOutOfRangeException(nameof(ridgeStrength));
 		}
 
+		if (!double.IsFinite(warpStrength) || warpStrength < 0) {
+			throw new ArgumentOutOfRangeException(nameof(warpStrength));
+		}
+
+		if (!(regionalVariation >= 0 && regionalVariation <= 1)) {
+			throw new ArgumentOutOfRangeException(nameof(regionalVariation));
+		}
+
+		var warp = warpStrength > 0 ? GenerateWarp(width, height, seed, warpStrength) : null;
+
 		// Separate random streams keep the base map stable when tuning either overlay.
-		var heights = GenerateNoise(width, height, seed, s_baseLayers);
-		// Reuse the hill field to store the combined uplift.
-		var uplift = GenerateNoise(width, height, seed ^ 0x31B795ED, s_hillLayers);
-		var ridges = GenerateNoise(width, height, seed ^ 0x654AB219, s_ridgeLayers);
+		var heights = GenerateNoise(width, height, seed, s_baseLayers, warp);
+		var hills = GenerateNoise(width, height, seed ^ 0x31B795ED, s_hillLayers, warp);
+		var ridges = GenerateNoise(width, height, seed ^ 0x654AB219, s_ridgeLayers, warp);
+		var roughness = regionalVariation > 0
+			? GenerateNoise(width, height, seed ^ RoughnessSeedMask, s_roughnessLayers, warp)
+			: null;
 
 		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {
 				// Leave low patches flat. Narrow the 0.5 contour into a mountain crest.
-				double hill = Smooth(Math.Clamp((uplift[y, x] - 0.35) / 0.50, 0, 1));
+				double hill = Smooth(Math.Clamp((hills[y, x] - 0.35) / 0.50, 0, 1));
 				double ridge = 1 - Math.Abs(2 * ridges[y, x] - 1);
-				uplift[y, x] = hillStrength * hill + ridgeStrength * Math.Pow(ridge, 10);
+				double factor = 1;
+				if (roughness != null) {
+					// Smoothly transition from flat regions below 0.3 to full relief above 0.7.
+					double local = Smooth(Math.Clamp((roughness[y, x] - 0.3) / 0.4, 0, 1));
+					factor = double.Lerp(1, local, regionalVariation);
+				}
+
+				double hillHeight = hillStrength * hill;
+				double ridgeHeight = ridgeStrength * Math.Pow(ridge, 10);
+				heights[y, x] = Math.Min(1, heights[y, x] + factor * hillHeight + factor * ridgeHeight);
 			}
 		}
 
-		return new HeightMap(heights, uplift);
-	}
-
-	/// <summary>Continuous height after adding relief, fading to zero uplift at the coast.</summary>
-	public double GetHeight(int x, int y, double seaLevel) {
-		if (!(seaLevel >= 0 && seaLevel <= 1)) {
-			throw new ArgumentOutOfRangeException(nameof(seaLevel));
-		}
-
-		double height = this[x, y];
-
-		if (height <= seaLevel) {
-			return height;
-		}
-
-		double inland = Smooth(Math.Min(1, (height - seaLevel) / 0.025));
-		return Math.Min(1, height + inland * _uplift[y, x]);
+		return new HeightMap(heights);
 	}
 
 	/// <summary>Sea level and the vertical step use the same normalized units as the samples.</summary>
-	public Grid ToGrid(double seaLevel, double step = 0.15) {
+	public Grid ToGrid(double seaLevel, double step = 0.06) {
 		if (!(seaLevel >= 0 && seaLevel <= 1)) {
 			throw new ArgumentOutOfRangeException(nameof(seaLevel));
 		}
@@ -115,7 +140,7 @@ public sealed class HeightMap {
 
 		for (int y = 0; y < Height; y++) {
 			for (int x = 0; x < Width; x++) {
-				double delta = GetHeight(x, y, seaLevel) - seaLevel;
+				double delta = this[x, y] - seaLevel;
 				// Round away from sea level so even the lowest dry hex stays dry.
 				int level = Math.Sign(delta) * (int) Math.Ceiling(Math.Abs(delta) / step);
 				grid[x, y] = new Tile(level);
@@ -125,18 +150,36 @@ public sealed class HeightMap {
 		return grid;
 	}
 
+	private static Warp GenerateWarp(int width, int height, int seed, double strength) {
+		var seeds = new Random(seed);
+		var dx = GenerateNoise(width, height, seeds.Next(), s_warpLayers);
+		var dy = GenerateNoise(width, height, seeds.Next(), s_warpLayers);
+
+		// Center both fields on zero before applying the same offsets at every octave.
+		for (int y = 0; y < height; y++) {
+			for (int x = 0; x < width; x++) {
+				dx[y, x] = (2 * dx[y, x] - 1) * strength;
+				dy[y, x] = (2 * dy[y, x] - 1) * strength;
+			}
+		}
+
+		return new Warp(dx, dy, strength);
+	}
+
 	private static double[,] GenerateNoise(
 		int width,
 		int height,
 		int seed,
-		(double Scale, double Amplitude)[] layers
+		(double Scale, double Amplitude)[] layers,
+		Warp? warp = null
 	) {
 		var values = new double[height, width];
 		var random = new Random(seed);
+		var border = new Random(seed ^ int.MinValue);
 		double totalAmplitude = 0;
 
 		foreach (var (scale, amplitude) in layers) {
-			AddNoise(values, random, scale, amplitude);
+			AddNoise(values, random, border, scale, amplitude, warp);
 			totalAmplitude += amplitude;
 		}
 
@@ -150,28 +193,38 @@ public sealed class HeightMap {
 		return values;
 	}
 
-	private static void AddNoise(double[,] values, Random random, double scale, double amplitude) {
+	private static void AddNoise(double[,] values, Random random, Random border, double scale, double amplitude, Warp? warp) {
 		int height = values.GetLength(0);
 		int width = values.GetLength(1);
 		// One unit between all six neighboring centers, including across shifted rows.
-		double rowSpacing = Math.Sqrt(3) / 2;
-		var samples = new double[(int) ((height - 1) * rowSpacing / scale) + 2, (int) (width / scale) + 2];
+		int rows = (int) ((height - 1) * s_rowSpacing / scale) + 2;
+		int columns = (int) (width / scale) + 2;
+		int pad = checked((int) Math.Ceiling((warp?.Strength ?? 0) / scale));
+		var samples = new double[checked(rows + 2 * pad), checked(columns + 2 * pad)];
 
+		// Draw padding separately so extending the lattice preserves the original seed sequence.
 		for (int j = 0; j < samples.GetLength(0); j++) {
 			for (int i = 0; i < samples.GetLength(1); i++) {
-				samples[j, i] = random.NextDouble();
+				bool inside = j >= pad && j < pad + rows && i >= pad && i < pad + columns;
+				samples[j, i] = (inside ? random : border).NextDouble();
 			}
 		}
 
 		for (int y = 0; y < height; y++) {
-			double v = y * rowSpacing / scale;
-			int j = (int) v;
-			double ty = Smooth(v - j);
-
 			for (int x = 0; x < width; x++) {
-				double u = (x + (y & 1) * 0.5) / scale;
+				double u = x + (y & 1) * 0.5;
+				double v = y * s_rowSpacing;
+				if (warp != null) {
+					u += warp.X[y, x];
+					v += warp.Y[y, x];
+				}
+
+				u = u / scale + pad;
+				v = v / scale + pad;
 				int i = (int) u;
+				int j = (int) v;
 				double tx = Smooth(u - i);
+				double ty = Smooth(v - j);
 				double top = double.Lerp(samples[j, i], samples[j, i + 1], tx);
 				double bottom = double.Lerp(samples[j + 1, i], samples[j + 1, i + 1], tx);
 				values[y, x] += amplitude * double.Lerp(top, bottom, ty);
