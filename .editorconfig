@@ -13,14 +13,14 @@ trim_trailing_whitespace = true
 [*.cs]
 tab_width = 2
 insert_final_newline = true
-max_line_length = 120
+max_line_length = 100
 
 # Blocks and statements
 csharp_new_line_before_open_brace = none
 csharp_new_line_before_else = false
 csharp_new_line_before_catch = false
 csharp_new_line_before_finally = false
-csharp_preserve_single_line_blocks = false
+csharp_preserve_single_line_blocks = true
 csharp_preserve_single_line_statements = false
 csharp_indent_block_contents = true
 csharp_indent_braces = false
@@ -55,6 +55,77 @@ resharper_blank_lines_around_invocable = 1
 resharper_blank_lines_around_single_line_invocable = 1
 resharper_csharp_wrap_arguments_style = chop_if_long
 resharper_csharp_wrap_parameters_style = chop_if_long
+
+# C# naming conventions
+dotnet_diagnostic.IDE1006.severity = warning
+
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+dotnet_naming_style.camel_case.capitalization = camel_case
+dotnet_naming_style.instance_field.capitalization = camel_case
+dotnet_naming_style.instance_field.required_prefix = _
+dotnet_naming_style.static_field.capitalization = camel_case
+dotnet_naming_style.static_field.required_prefix = s_
+dotnet_naming_style.interface_name.capitalization = pascal_case
+dotnet_naming_style.interface_name.required_prefix = I
+dotnet_naming_style.type_parameter.capitalization = pascal_case
+dotnet_naming_style.type_parameter.required_prefix = T
+
+dotnet_naming_symbols.types.applicable_kinds = class, struct, enum, delegate
+dotnet_naming_rule.types.symbols = types
+dotnet_naming_rule.types.style = pascal_case
+dotnet_naming_rule.types.severity = warning
+
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_rule.interfaces.symbols = interfaces
+dotnet_naming_rule.interfaces.style = interface_name
+dotnet_naming_rule.interfaces.severity = warning
+
+dotnet_naming_symbols.type_parameters.applicable_kinds = type_parameter
+dotnet_naming_rule.type_parameters.symbols = type_parameters
+dotnet_naming_rule.type_parameters.style = type_parameter
+dotnet_naming_rule.type_parameters.severity = warning
+
+dotnet_naming_symbols.members.applicable_kinds = property, method, event, local_function
+dotnet_naming_rule.members.symbols = members
+dotnet_naming_rule.members.style = pascal_case
+dotnet_naming_rule.members.severity = warning
+
+dotnet_naming_symbols.visible_fields.applicable_kinds = field
+dotnet_naming_symbols.visible_fields.applicable_accessibilities = public, protected, protected_internal, private_protected
+dotnet_naming_rule.visible_fields.symbols = visible_fields
+dotnet_naming_rule.visible_fields.style = pascal_case
+dotnet_naming_rule.visible_fields.severity = warning
+
+dotnet_naming_symbols.nonpublic_constants.applicable_kinds = field
+dotnet_naming_symbols.nonpublic_constants.applicable_accessibilities = private, internal
+dotnet_naming_symbols.nonpublic_constants.required_modifiers = const
+dotnet_naming_rule.nonpublic_constants.symbols = nonpublic_constants
+dotnet_naming_rule.nonpublic_constants.style = pascal_case
+dotnet_naming_rule.nonpublic_constants.severity = warning
+
+dotnet_naming_symbols.nonpublic_static_fields.applicable_kinds = field
+dotnet_naming_symbols.nonpublic_static_fields.applicable_accessibilities = private, internal
+dotnet_naming_symbols.nonpublic_static_fields.required_modifiers = static
+dotnet_naming_rule.nonpublic_static_fields.symbols = nonpublic_static_fields
+dotnet_naming_rule.nonpublic_static_fields.style = static_field
+dotnet_naming_rule.nonpublic_static_fields.severity = warning
+
+dotnet_naming_symbols.nonpublic_fields.applicable_kinds = field
+dotnet_naming_symbols.nonpublic_fields.applicable_accessibilities = private, internal
+dotnet_naming_rule.nonpublic_fields.symbols = nonpublic_fields
+dotnet_naming_rule.nonpublic_fields.style = instance_field
+dotnet_naming_rule.nonpublic_fields.severity = warning
+
+dotnet_naming_symbols.local_constants.applicable_kinds = local
+dotnet_naming_symbols.local_constants.required_modifiers = const
+dotnet_naming_rule.local_constants.symbols = local_constants
+dotnet_naming_rule.local_constants.style = pascal_case
+dotnet_naming_rule.local_constants.severity = warning
+
+dotnet_naming_symbols.variables.applicable_kinds = local, parameter
+dotnet_naming_rule.variables.symbols = variables
+dotnet_naming_rule.variables.style = camel_case
+dotnet_naming_rule.variables.severity = warning
 
 [{compose.yaml,compose.*.yaml}]
 indent_size = 2

@@ -4,22 +4,21 @@ namespace PraxisHumana.Simulation.Map;
 
 /// <summary>Pointy-top hex grid with odd zero-based rows shifted right by half a tile.</summary>
 public class Grid {
-	private readonly Tile[,] tiles;
+	private readonly Tile[,] _tiles;
 
-	public int Width => tiles.GetLength(1);
+	public int Width => _tiles.GetLength(1);
 
-	public int Height => tiles.GetLength(0);
+	public int Height => _tiles.GetLength(0);
 
 	public Grid(int width, int height) {
 		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
 		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
-		tiles = new Tile[height, width];
+		_tiles = new Tile[height, width];
 	}
 
-	public ref Tile this[int x, int y] => ref tiles[y, x];
+	public ref Tile this[int x, int y] => ref _tiles[y, x];
 
 	/// <summary>Counts edge crossings without obstacles or wrapping.</summary>
-
 	public int Distance(int x1, int y1, int x2, int y2) {
 		ValidateCoordinates(x1, y1);
 		ValidateCoordinates(x2, y2);

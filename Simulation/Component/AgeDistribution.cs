@@ -5,27 +5,26 @@ namespace PraxisHumana.Simulation.Component;
 public sealed class AgeDistribution {
 	public const int MonthCount = 100 * GameCalendar.MonthsPerYear;
 
-	private readonly int[] counts = new int[MonthCount];
+	private readonly int[] _counts = new int[MonthCount];
 
-	private int newbornIndex;
+	private int _newbornIndex;
 
 	public int this[int ageInMonths] {
-		get => counts[GetIndex(ageInMonths)];
+		get => _counts[GetIndex(ageInMonths)];
 		set {
 			ArgumentOutOfRangeException.ThrowIfNegative(value);
-			counts[GetIndex(ageInMonths)] = value;
+			_counts[GetIndex(ageInMonths)] = value;
 		}
 	}
 
 	internal void AdvanceMonth() {
-		// Reuse the oldest cohort's slot for newborns.
-		newbornIndex = (newbornIndex + 1) % MonthCount;
-		counts[newbornIndex] = 0;
+		_newbornIndex = (_newbornIndex + 1) % MonthCount;
+		_counts[_newbornIndex] = 0;
 	}
 
 	private int GetIndex(int ageInMonths) {
 		ArgumentOutOfRangeException.ThrowIfNegative(ageInMonths);
 		ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ageInMonths, MonthCount);
-		return (newbornIndex - ageInMonths + MonthCount) % MonthCount;
+		return (_newbornIndex - ageInMonths + MonthCount) % MonthCount;
 	}
 }

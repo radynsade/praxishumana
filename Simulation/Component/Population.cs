@@ -2,30 +2,23 @@ using PraxisHumana.Simulation.VO;
 
 namespace PraxisHumana.Simulation.Component;
 
-public struct Population {
-	public ReligionId ReligionId {
-		get;
-	}
+public readonly struct Population(
+	ReligionId religionId,
+	OwnershipId ownershipId,
+	LanguageId languageId,
+	CultureId cultureId
+) {
+	public ReligionId ReligionId { get; } = religionId;
 
-	public OwnershipId OwnershipId {
-		get;
-	}
+	public OwnershipId OwnershipId { get; } = ownershipId;
 
-	public LanguageId LanguageId {
-		get;
-	}
+	public LanguageId LanguageId { get; } = languageId;
 
-	public CultureId CultureId {
-		get;
-	}
+	public CultureId CultureId { get; } = cultureId;
 
-	public AgeDistribution Male {
-		get;
-	}
+	public AgeDistribution Male { get; } = new AgeDistribution();
 
-	public AgeDistribution Female {
-		get;
-	}
+	public AgeDistribution Female { get; } = new AgeDistribution();
 
 	public Population() : this(default) {
 	}
@@ -35,15 +28,6 @@ public struct Population {
 
 	public Population(ReligionId religionId, OwnershipId ownershipId)
 		: this(religionId, ownershipId, default, default) {
-	}
-
-	public Population(ReligionId religionId, OwnershipId ownershipId, LanguageId languageId, CultureId cultureId) {
-		ReligionId = religionId;
-		OwnershipId = ownershipId;
-		LanguageId = languageId;
-		CultureId = cultureId;
-		Male = new AgeDistribution();
-		Female = new AgeDistribution();
 	}
 
 	public void AdvanceMonth() {
